@@ -1,8 +1,13 @@
 #ifndef _WIN32
 
+#ifdef __FreeBSD__
+#include <sys/types.h>
+#include <sys/extattr.h>
+#else
 #include <sys/xattr.h>
 #include <napi-macros.h>
 #include <node_api.h>
+#endif
 
 #include <stdio.h>
 #include <errno.h>
@@ -32,8 +37,10 @@ static void fsx_execute_callback (napi_env env, void* data) {
   char *val = (char *) self->value;
 
   if (self->type == 0) {
-#ifdef __APPLE__
+#if defined(__APPLE__)
     ret = getxattr(path, key, val, FSX_MAX_VALUE, 0, 0);
+#elif defined(__FreeBSD__)
+    ret = extattr_get_file(path, EXTATTR_NAMESPACE_USER, key, val, FSX_MAX_VALUE);
 #else
     ret = getxattr(path, key, val, FSX_MAX_VALUE);
 #endif
@@ -41,8 +48,10 @@ static void fsx_execute_callback (napi_env env, void* data) {
   }
 
   if (self->type == 1) {
-#ifdef __APPLE__
+#if defined(__APPLE__)
   ret = setxattr(path, key, val, val_len, 0, 0);
+#elif defined(__FreeBSD__)
+  ret = extattr_set_file(path, EXTATTR_NAMESPACE_USER, key, val, FSX_MAX_VALUE);
 #else
   ret = setxattr(path, key, val, val_len, 0);
 #endif
