@@ -3,11 +3,13 @@
 #ifdef __FreeBSD__
 #include <sys/types.h>
 #include <sys/extattr.h>
+#define FSX_ATTR_NOT_FOUND ENOATTR
 #else
 #include <sys/xattr.h>
+#define FSX_ATTR_NOT_FOUND ENODATA
+#endif
 #include <napi-macros.h>
 #include <node_api.h>
-#endif
 
 #include <stdio.h>
 #include <errno.h>
@@ -37,14 +39,14 @@ static void fsx_execute_callback (napi_env env, void* data) {
   char *val = (char *) self->value;
 
   if (self->type == 0) {
-#if defined(__APPLE__)
-    ret = getxattr(path, key, val, FSX_MAX_VALUE, 0, 0);
-#elif defined(__FreeBSD__)
+#if defined(__FreeBSD__)
     ret = extattr_get_file(path, EXTATTR_NAMESPACE_USER, key, val, FSX_MAX_VALUE);
-#else
+#elif defined(__APPLE__)
+    ret = getxattr(path, key, val, FSX_MAX_VALUE, 0, 0);
+#else /* __APPLE__ */
     ret = getxattr(path, key, val, FSX_MAX_VALUE);
 #endif
-    if (ret < 0 && errno == ENODATA) ret = 0;
+    if (ret < 0 && errno == FSX_ATTR_NOT_FOUND) ret = 0;
   }
 
   if (self->type == 1) {
